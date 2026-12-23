@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08834a">
+<meta name="robots" content="noindex">
+<title>Kate gegen Thomas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%2308834a' d='M0 0h16v32H0z'/><path fill='%231d4fd7' d='M16 0h16v32H16z'/><circle cx='16' cy='10' r='4' fill='%23ffcb3d'/><circle cx='16' cy='22' r='4' fill='%23ffcb3d'/></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --kate: #08834a; --thomas: #1d4fd7; --sun: #ffcb3d; --sun-ink: #2b1d00;
+  --card: #fff; --ink: #1c1a2b; --muted: #5f5c72; --rule: #d9d7e3; --danger: #b3211a; --ok: #14703f;
+  --me: #1c1a2b; --me-ink: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --card: #201e2e; --ink: #f3f1fa; --muted: #b0adc4; --rule: #45425a; --danger: #ff9b90; --ok: #7fdcaa; --me: #f3f1fa; --me-ink: #1c1a2b; }
+}
+* { box-sizing: border-box; }
+html { background: linear-gradient(90deg, var(--kate) 50%, var(--thomas) 50%); }
+body { margin: 0; min-height: 100dvh; color: #fff;
+  font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Spielstand */
+.top { text-align: center; padding: calc(env(safe-area-inset-top) + 1.75rem) 0 1.5rem; }
+.board { max-width: 44rem; margin: auto; display: grid; grid-template-columns: 1fr 1fr; }
+.board h2 { margin: 0; font-size: clamp(2rem, 11.2vw, 4.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; }
+.score { grid-column: 1 / -1; margin: .25rem 0 1rem; display: grid; position: relative; grid-template-columns: 1fr 1fr;
+  align-items: center; min-height: 9.5rem; font-size: clamp(7rem, 37vw, 12rem); line-height: 1; font-weight: 800;
+  font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.score.wide { font-size: clamp(4.6rem, 25vw, 9rem); }
+.score.huge { font-size: clamp(3rem, 16vw, 6rem); }
+.colon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: .8rem; justify-items: center; font-size: 0; }
+.colon::before, .colon::after { content: ""; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--sun); }
+.status { display: inline-block; margin: 0; padding: .4rem 1.2rem; border-radius: 99px; background: var(--sun); color: var(--sun-ink); font-size: 1.1rem; font-weight: 700; }
+
+/* Siege */
+main { max-width: 44rem; margin: auto; padding: .5rem 0 7rem; }
+.wins { display: grid; grid-template-columns: 1fr 1fr; }
+.wins section { min-width: 0; padding: 0 .75rem; }
+.wins h3 { margin: 0 0 .6rem; font-size: 1rem; white-space: nowrap; text-align: center; }
+.wins ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.wins li { padding: .65rem .8rem; border-radius: .8rem; background: #fff; overflow-wrap: anywhere; hyphens: auto; font-weight: 700; line-height: 1.25; }
+#wKate li { color: #075c33; }
+#wThomas li { color: #1539a3; }
+.wins time { display: block; margin-top: .15rem; font-size: .85rem; font-weight: 400; color: #5f5c72; }
+.empty { margin: .5rem 0; text-align: center; }
+#editList .empty { color: var(--muted); }
+.notice { margin: 0 .75rem 1.25rem; padding: .7rem .9rem; border-radius: .8rem; background: #fff3cf; color: #4d3800; font-size: .92rem; }
+
+.bar { position: fixed; inset: auto 0 0; padding: .75rem .75rem calc(env(safe-area-inset-bottom) + .75rem); text-align: center; pointer-events: none; }
+.primary { min-height: 3.2rem; width: 100%; border: 0; border-radius: .9rem; padding: .6rem 1rem; background: var(--me); color: var(--me-ink); font-weight: 700; }
+.bar .primary { max-width: 42.5rem; pointer-events: auto; background: var(--sun); color: var(--sun-ink); font-size: 1.1rem; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.bar .primary:focus-visible { outline-color: #fff; }
+.primary:disabled { opacity: .55; }
+
+/* Dialog */
+dialog { width: 100%; max-width: 34rem; max-height: 92dvh; margin: auto auto 0; padding: 0 1.1rem calc(env(safe-area-inset-bottom) + 1.25rem);
+  border: 0; border-radius: 1.2rem 1.2rem 0 0; background: var(--card); color: var(--ink); overflow-y: auto; }
+@media (min-width: 36rem) { dialog { margin: auto; border-radius: 1.2rem; } }
+dialog::backdrop { background: rgba(15,10,30,.6); }
+dialog[data-who=kate] { --me: var(--kate); --me-ink: #fff; }
+dialog[data-who=thomas] { --me: var(--thomas); --me-ink: #fff; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 -1.1rem 1.1rem; padding: .8rem 1.1rem; background: var(--me); color: var(--me-ink); }
+.head h2 { margin: 0; font-size: 1.3rem; }
+.head .plain { color: inherit; }
+.plain { min-height: 2.75rem; padding: 0 .6rem; border: 0; background: none; color: var(--muted); }
+label, legend { display: block; margin-bottom: .35rem; padding: 0; font-weight: 600; }
+fieldset { border: 0; margin: 0 0 1rem; padding: 0; }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.pick label { --c: var(--kate); position: relative; margin: 0; }
+.pick label + label { --c: var(--thomas); }
+.pick input { position: absolute; opacity: 0; inset: 0; }
+.pick span { display: grid; place-items: center; min-height: 3.6rem; border: 3px solid var(--c); border-radius: .9rem; font-size: 1.25rem; font-weight: 700; }
+.pick input:checked + span { background: var(--c); color: #fff; }
+.pick input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.field { width: 100%; min-width: 0; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--muted); border-radius: .8rem; background: transparent; }
+#add .primary { margin-top: .75rem; }
+.msg { min-height: 1.4em; margin: .6rem 0; color: var(--danger); }
+.msg.ok { color: var(--ok); }
+#editList { list-style: none; margin: 0; padding: 0; }
+#editList li { display: flex; gap: .4rem; margin-bottom: .5rem; }
+#editList button { flex: none; min-width: 5.6rem; min-height: 3rem; border: 1px solid var(--rule); border-radius: .8rem; background: none; color: var(--danger); }
+#editList button.sure { background: var(--danger); color: var(--card); }
+#editor h3 { margin: 1rem 0 .5rem; font-size: 1rem; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="board">
+    <h2>Kate</h2><h2>Thomas</h2>
+    <h1 class="score" id="score" aria-live="polite">
+      <span id="sKate">–</span><span class="colon">:</span><span id="sThomas">–</span>
+    </h1>
+  </div>
+  <p class="status" id="status">Spielstand wird geladen …</p>
+</header>
+
+<main>
+  <p class="notice" id="notice" hidden></p>
+  <div class="wins">
+    <section><h3>Siege von Kate</h3><div id="wKate"></div></section>
+    <section><h3>Siege von Thomas</h3><div id="wThomas"></div></section>
+  </div>
+</main>
+
+<div class="bar"><button class="primary" id="open">Meinen Spielstand ändern</button></div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="head"><h2 id="dlgTitle">Anmelden</h2><button class="plain" id="close" type="button">Schließen</button></div>
+
+  <form id="login">
+    <fieldset><legend>Wer bist du?</legend>
+      <div class="pick">
+        <label><input type="radio" name="who" value="kate" required><span>Kate</span></label>
+        <label><input type="radio" name="who" value="thomas"><span>Thomas</span></label>
+      </div>
+    </fieldset>
+    <label for="pw">Passwort</label>
+    <input class="field" id="pw" type="password" autocomplete="current-password" required>
+    <p class="msg" id="loginMsg" role="alert"></p>
+    <button class="primary">Anmelden</button>
+  </form>
+
+  <div id="editor" hidden>
+    <form id="add">
+      <label for="game">In welchem Spiel hast du gewonnen?</label>
+      <input class="field" id="game" maxlength="40" list="names" autocomplete="off" placeholder="z. B. Kniffel" required>
+      <datalist id="names"></datalist>
+      <button class="primary">Sieg eintragen</button>
+    </form>
+    <p class="msg" id="editMsg" role="status"></p>
+    <h3>Deine Siege</h3>
+    <ul id="editList"></ul>
+    <button class="plain" id="logout" type="button">Abmelden</button>
+  </div>
+</dialog>
+
+<script>
+/* ============================================================
+   HIER die Adresse deiner Firebase-Datenbank eintragen, z. B.
+   "https://mein-projekt-default-rtdb.europe-west1.firebasedatabase.app"
+   Solange das Feld leer ist, läuft die Seite im Testmodus.
+   ============================================================ */
+const DATENBANK_URL = "";
+
+const DB = DATENBANK_URL.trim().replace(/\/+$/, "");
+const NAME = { kate: "Kate", thomas: "Thomas" };
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let games = {};
+let loaded = false;
+let user = store.get("spielstand-login");   // { who, pw }
+
+/* ---------- Daten ---------- */
+
+class WrongPassword extends Error {}
+
+async function load() {
+  if (!DB) games = store.get("spielstand-test") || games;
+  else {
+    const r = await fetch(DB + "/games.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    games = await r.json() || {};
+  }
+  loaded = true;
+  render();
+}
+
+/* Jede Änderung schickt das Passwort mit; die Datenbank prüft es.
+   changes: { spielId: {name, ts} | null }. Leer = nur Passwort prüfen. */
+async function save({ who, pw }, changes = {}) {
+  if (!pw || /[.$#\[\]\/\x00-\x1f\x7f]/.test(pw)) throw new WrongPassword();
+  if (!DB) {
+    const mine = { ...games[who] };
+    for (const [id, g] of Object.entries(changes)) g ? mine[id] = g : delete mine[id];
+    games = { ...games, [who]: mine };
+    store.set("spielstand-test", games);
+    return render();
+  }
+  const body = { [`auth/${who}/${pw}`]: { ".sv": "timestamp" } };
+  for (const [id, g] of Object.entries(changes)) body[`games/${who}/${id}`] = g;
+  const r = await fetch(DB + "/.json?print=silent", { method: "PATCH", body: JSON.stringify(body) });
+  if (r.status === 401 || r.status === 403) throw new WrongPassword();
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  await load().catch(offline);
+}
+
+const sorted = who => Object.entries(games[who] || {}).sort((a, b) => b[1].ts - a[1].ts);
+
+/* ---------- Anzeige ---------- */
+function el(tag, text, props = {}) { const e = Object.assign(document.createElement(tag), props); if (text != null) e.textContent = text; return e; }
+
+function render() {
+  if (!loaded) return;
+  const k = sorted("kate").length, t = sorted("thomas").length;
+  $("sKate").textContent = k;
+  $("sThomas").textContent = t;
+  const digits = String(Math.max(k, t)).length;
+  $("score").className = "score" + (digits === 2 ? " wide" : digits > 2 ? " huge" : "");
+  $("status").textContent = !k && !t ? "Noch kein Spiel gespielt" : k === t ? "Unentschieden" : (k > t ? "Kate" : "Thomas") + " führt";
+  document.title = `Kate ${k}:${t} Thomas`;
+  for (const who of ["kate", "thomas"]) {
+    const list = sorted(who), ul = el("ul");
+    for (const [, g] of list) {
+      const li = el("li", g.name);
+      li.append(el("time", new Date(g.ts).toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric" })));
+      ul.append(li);
+    }
+    $("w" + NAME[who]).replaceChildren(list.length ? ul : el("p", "Noch kein Sieg", { className: "empty" }));
+  }
+  const names = new Set([...sorted("kate"), ...sorted("thomas")].map(([, g]) => g.name));
+  $("names").replaceChildren(...[...names].sort().map(n => el("option", null, { value: n })));
+  // Liste nicht neu aufbauen, während darin gerade getippt wird
+  if (!(document.activeElement?.tagName === "INPUT" && $("editList").contains(document.activeElement))) renderEditor();
+}
+
+function renderEditor() {
+  $("login").hidden = !!user;
+  $("editor").hidden = !user;
+  $("dlgTitle").textContent = user ? `Spielstand von ${NAME[user.who]}` : "Anmelden";
+  $("dlg").dataset.who = user ? user.who : "";
+  if (!user) return;
+  const items = sorted(user.who).map(([id, g]) => {
+    const li = el("li");
+    const input = el("input", null, { className: "field", value: g.name, maxLength: 40, enterKeyHint: "done" });
+    input.setAttribute("aria-label", "Name des Spiels");
+    input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
+    input.onchange = () => {
+      const name = input.value.trim();
+      if (!name) { input.value = g.name; return; }
+      change({ [id]: { name, ts: g.ts } }, "Geändert.");
+    };
+    const del = el("button", "Löschen", { type: "button" });
+    del.onclick = () => {
+      if (del.className) return change({ [id]: null }, "Gelöscht.");
+      del.className = "sure"; del.textContent = "Sicher?";
+      setTimeout(() => { del.className = ""; del.textContent = "Löschen"; }, 3500);
+    };
+    li.append(input, del);
+    return li;
+  });
+  $("editList").replaceChildren(...(items.length ? items : [el("li", "Noch kein Sieg eingetragen.", { className: "empty" })]));
+}
+
+function say(id, text, ok) { $(id).textContent = text; $(id).className = "msg" + (ok ? " ok" : ""); }
+function setUser(u) { user = u; store.set("spielstand-login", u); renderEditor(); }
+const NO_NET = "Speichern hat nicht geklappt. Prüfe deine Internetverbindung und versuche es noch einmal.";
+
+async function change(changes, okText) {
+  try { await save(user, changes); say("editMsg", okText, true); return true; }
+  catch (e) {
+    if (e instanceof WrongPassword) { setUser(null); say("loginMsg", "Bitte melde dich neu an."); }
+    else say("editMsg", NO_NET);
+    return false;
+  }
+}
+
+/* ---------- Bedienung ---------- */
+$("open").onclick = () => { say("editMsg", ""); say("loginMsg", ""); renderEditor(); $("dlg").showModal(); };
+$("close").onclick = () => $("dlg").close();
+$("dlg").onclick = e => { if (e.target === $("dlg")) {
+  const r = $("dlg").getBoundingClientRect();
+  if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) $("dlg").close();
+} };
+$("logout").onclick = () => { setUser(null); say("loginMsg", ""); };
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  const btn = e.submitter || $("login").querySelector("button");
+  const u = { who: new FormData(e.target).get("who"), pw: $("pw").value.trim() };
+  btn.disabled = true; say("loginMsg", "");
+  try { await save(u); $("pw").value = ""; say("editMsg", ""); setUser(u); }
+  catch (err) { say("loginMsg", err instanceof WrongPassword ? `Das Passwort für ${NAME[u.who]} stimmt nicht.` : "Anmelden hat nicht geklappt. Prüfe deine Internetverbindung."); }
+  btn.disabled = false;
+};
+
+$("add").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("game").value.trim(), btn = $("add").querySelector("button");
+  if (!name) return;
+  btn.disabled = true;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  if (await change({ [id]: { name, ts: Date.now() } }, `Sieg in „${name}“ eingetragen.`)) $("game").value = "";
+  btn.disabled = false;
+};
+
+/* ---------- Start und Live-Aktualisierung ---------- */
+function notice(text) { $("notice").textContent = text; $("notice").hidden = !text; }
+function offline() {
+  if (!loaded) $("status").textContent = "Spielstand nicht verfügbar";
+  notice("Keine Verbindung zur Datenbank. Der angezeigte Stand ist möglicherweise nicht aktuell.");
+}
+const refresh = () => load().then(() => { if (DB) notice(""); }).catch(offline);
+
+if (!DB) notice("Testmodus: Die Datenbank-Adresse fehlt noch. Der Spielstand bleibt auf diesem Gerät, und Passwörter werden noch nicht geprüft.");
+refresh();
+if (DB) {
+  const live = new EventSource(DB + "/games.json");
+  live.addEventListener("put", refresh);
+  live.addEventListener("patch", refresh);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  addEventListener("online", refresh);
+}
+</script>
+</body>
+</html>
